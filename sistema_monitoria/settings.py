@@ -1,24 +1,32 @@
+from pathlib import Path
 import os
 import dj_database_url
-
-from pathlib import Path
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Carrega as variáveis de ambiente do arquivo .env (na raiz do projeto, ao lado do manage.py)
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-#SECRET_KEY = os.environ["SECRET_KEY"]
-SECRET_KEY = os.environ.get("SECRET_KEY", "-_0%1hr*efp^2&-wky+log#j94_=#suhur=#$@jkmmcv_5qku=")
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "-_0%1hr*efp^2&-wky+log#j94_=#suhur=#$@jkmmcv_5qku="
+)
 
-# SEGURANÇA: O DEBUG fica True apenas se a variável RENDER não estiver presente (ou seja, no seu PC local)
-# No Render, defina a variável de ambiente RENDER = true (ou deixe ausente e o padrão será False)
+# SEGURANÇA: O DEBUG fica True apenas se definido como True no .env ou nas variáveis de ambiente
 DEBUG = os.environ.get("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'sistema-monitoria-ldui.onrender.com']
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'sistema-monitoria-ldui.onrender.com',
+]
 
 
 # Application definition
@@ -31,7 +39,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'monitorias',
-    
 ]
 
 MIDDLEWARE = [
@@ -43,7 +50,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    
 ]
 
 ROOT_URLCONF = 'sistema_monitoria.urls'
@@ -72,7 +78,7 @@ WSGI_APPLICATION = 'sistema_monitoria.wsgi.application'
 database_url = os.environ.get("DATABASE_URL", "").strip()
 
 if not database_url:
-    # Banco local SQLite para testes no seu PC
+    # Banco local SQLite para testes caso DATABASE_URL não esteja definida
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -80,10 +86,12 @@ if not database_url:
         }
     }
 else:
+    # Banco PostgreSQL (Supabase) via DATABASE_URL
     DATABASES = {
         "default": dj_database_url.parse(
             database_url,
-            conn_max_age=600
+            conn_max_age=600,
+            ssl_require=True,
         )
     }
 
@@ -110,9 +118,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'pt-br'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Sao_Paulo'
 
 USE_I18N = True
 
@@ -123,6 +131,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -136,9 +147,7 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = 'login'
 
 
-STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-
+# Configurações de E-mail (SMTP Gmail)
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
@@ -147,6 +156,13 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = f"Portal de Monitorias <{EMAIL_HOST_USER}>"
 
-CSRF_COOKIE_SECURE = True
-SESSION_COOKIE_SECURE = True
-SECURE_SSL_REDIRECT = True  # Redireciona HTTP para HTTPS automaticamente
+
+# Apenas ativa os recursos de HTTPS se estivermos em produção no Render
+if 'RENDER' in os.environ:
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+else:
+    CSRF_COOKIE_SECURE = False
+    SESSION_COOKIE_SECURE = False
+    SECURE_SSL_REDIRECT = False
